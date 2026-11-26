@@ -151,31 +151,39 @@ class _FavoriteAndActivityScreenState extends State<FavoriteAndActivityScreen> {
                   const SizedBox(height: 6),
 
                   ...activeRecipe.steps.map((step) {
-                    return CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      activeColor: AppTheme.primaryGreen,
-                      title: Text(
-                        'Langkah ${step.stepNumber}: ${step.title}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          decoration: step.isCompleted ? TextDecoration.lineThrough : null,
-                          color: step.isCompleted ? Colors.grey : AppTheme.textMain,
+                    // ListTile butuh Material terdekat agar background & ink
+                    // splash tidak tertutup Container berdekorasi di atasnya.
+                    return Material(
+                      type: MaterialType.transparency,
+                      child: CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        activeColor: AppTheme.primaryGreen,
+                        title: Text(
+                          'Langkah ${step.stepNumber}: ${step.title}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            decoration:
+                                step.isCompleted ? TextDecoration.lineThrough : null,
+                            color: step.isCompleted ? Colors.grey : AppTheme.textMain,
+                          ),
                         ),
-                      ),
-                      subtitle: Text(
-                        step.instruction,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: step.isCompleted ? Colors.grey.shade400 : AppTheme.textMuted,
+                        subtitle: Text(
+                          step.instruction,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: step.isCompleted
+                                ? Colors.grey.shade400
+                                : AppTheme.textMuted,
+                          ),
                         ),
+                        value: step.isCompleted,
+                        onChanged: (val) {
+                          widget.appState.toggleStepCompleted(step.stepNumber);
+                          setState(() {});
+                        },
                       ),
-                      value: step.isCompleted,
-                      onChanged: (val) {
-                        widget.appState.toggleStepCompleted(step.stepNumber);
-                        setState(() {});
-                      },
                     );
                   }),
 
