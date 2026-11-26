@@ -8,7 +8,6 @@ Aplikasi Flutter bertema **Smart Kitchen** (asisten dapur pintar) yang membantu 
 |---|---|
 | **Nama aplikasi** | Dapur Pintar (`smart_kitchen`) |
 | **Tema** | Smart Kitchen / Asisten Dapur Berbasis AI |
-| **Warna utama** | Emerald green `#059669` + amber `#F59E0B`, Material 3 |
 
 **Alasan memilih tema ini:** Memasak sehari-hari sering terhambat karena bingung mengolah bahan yang sudah ada di kulkas, sehingga banyak bahan terbuang. Tema *smart kitchen* memungkinkan aplikasi memberi solusi langsung lewat kamera: cukup foto isi kulkas, lalu AI mengenali bahan dan menyusun resep yang relevan. Selain itu, tema ini terasa dekat dengan kehidupan mahasiswa sehari-hari sehingga alur aplikasinya mudah dipahami dan didemonstrasikan.
 
@@ -25,16 +24,9 @@ Singkatnya: **data utama** = objek resep & tips, **data aksi** = `AppState` + ha
 
 ## 3. Fitur Buatan Sendiri
 
-1. **Deteksi bahan dari foto (Gemini Vision)** — foto dari kamera/galeri dianalisis AI untuk mengenali bahan makanan, lengkap dengan input bahan manual jika hasil kurang lengkap.
-2. **Mode demo skenario offline** — 5 skenario foto (kulkas pagi, sayuran pasar, dapur siap masak, bahan terbatas, foto buram) agar alur scan tetap bisa didemokan tanpa kamera/API key.
-3. **Rekomendasi resep AI dari bahan** — Gemini menyusun resep baru berformat JSON (judul, bahan, langkah, kalori, tingkat kesulitan), lalu hasilnya dideduplikasi terhadap katalog lokal.
-4. **Algoritma pencocokan bahan yang toleran** — "Bayam" tetap cocok dengan "Bayam Segar", tetapi "Bayam" tidak dianggap sama dengan "Ayam". Menghasilkan **skor kecocokan (%)** dan daftar **bahan yang masih kurang**.
-5. **Checklist aktivitas memasak** — resep yang sedang dimasak muncul di tab Favorit; setiap langkah bisa dicentang (dengan coret otomatis) dan diakhiri tombol *Tandai Selesai Memasak*.
-6. **Katalog resep dengan pencarian & filter kategori** — pencarian berdasarkan judul/bahan dan filter kategori (Sarapan, Makan Siang, Makan Malam, Sayur & Sup, Camilan Sehat).
-7. **Favorit tersimpan** — resep dari katalog maupun hasil AI dapat disimpan, dengan badge jumlah favorit pada navigasi bawah.
-8. **Tips dapur** — artikel tips dengan filter kategori dan detail berupa bottom sheet.
-9. **Pengelolaan API key yang aman** — key tidak ditulis di source code; diisi lewat `--dart-define=GEMINI_API_KEY=...` atau melalui dialog *Konfigurasi Gemini AI* di aplikasi.
-
+1. **Tips dapur** — artikel tips dengan filter kategori dan detail berupa bottom sheet.
+2. **Navbar** — Navbar dibawah yang memiliki 4 tombol dan 1 tombol untuk foto.
+ 
 ## 4. Screenshot Setiap Tab
 
 ### Tab 1 — Beranda
