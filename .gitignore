@@ -46,3 +46,11 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# File uji coba / scratch (jangan di-commit)
+scratch_test.py
+
+# Secret / environment lokal
+.env
+.env.*
+!.env.example
