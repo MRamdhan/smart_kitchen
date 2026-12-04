@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../providers/app_state.dart';
-import '../../models/recipe.dart';
-import '../../theme/app_theme.dart';
-import '../recipe_detail_screen.dart';
+import '../../data/repositories/scan_repository.dart';
+import '../../domain/models/recipe.dart';
+import '../core/app_theme.dart';
+import '../recipes/recipe_detail_screen.dart';
 
 class RecipeRecommendationScreen extends StatefulWidget {
-  final AppState appState;
+  final ScanRepository appState;
 
   const RecipeRecommendationScreen({super.key, required this.appState});
 
@@ -494,7 +494,6 @@ class _RecipeRecommendationScreenState extends State<RecipeRecommendationScreen>
                 MaterialPageRoute(
                   builder: (context) => RecipeDetailScreen(
                     recipe: widget.appState.allRecipes.first,
-                    appState: widget.appState,
                   ),
                 ),
               );
@@ -524,7 +523,6 @@ class _RecipeRecommendationScreenState extends State<RecipeRecommendationScreen>
             MaterialPageRoute(
               builder: (context) => RecipeDetailScreen(
                 recipe: recipe,
-                appState: widget.appState,
               ),
             ),
           );

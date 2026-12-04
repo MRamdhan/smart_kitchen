@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  static const Color primaryGreen = Color(0xFF059669); // Emerald 600
+  static const Color primaryGreen = Color(0xFF059669);
   static const Color primaryDark = Color(0xFF047857);
   static const Color primaryLight = Color(0xFFD1FAE5);
-  
-  static const Color warmOrange = Color(0xFFF59E0B); // Amber 500
-  static const Color accentCoral = Color(0xFFF97316); // Orange 500
-  
+  static const Color warmOrange = Color(0xFFF59E0B);
+  static const Color accentCoral = Color(0xFFF97316);
   static const Color backgroundLight = Color(0xFFF8FAFC);
   static const Color cardSurface = Colors.white;
   static const Color textMain = Color(0xFF0F172A);
@@ -71,32 +69,6 @@ class AppTheme {
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: borderColor),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: borderColor),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: primaryGreen, width: 2),
-        ),
-      ),
-      chipTheme: ChipThemeData(
-        backgroundColor: const Color(0xFFF1F5F9),
-        selectedColor: primaryLight,
-        labelStyle: const TextStyle(fontSize: 13, color: textMain),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: const BorderSide(color: borderColor),
         ),
       ),
     );

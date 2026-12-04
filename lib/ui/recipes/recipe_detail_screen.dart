@@ -1,97 +1,84 @@
 import 'package:flutter/material.dart';
-import '../../providers/app_state.dart';
-import '../../models/recipe.dart';
-import '../../theme/app_theme.dart';
+import 'package:provider/provider.dart';
+import '../../data/repositories/kitchen_task_repository.dart';
+import '../../data/repositories/recipe_repository.dart';
+import '../../data/repositories/scan_repository.dart';
+import '../../domain/models/recipe.dart';
+import '../core/app_theme.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
   final Recipe recipe;
-  final AppState appState;
 
-  const RecipeDetailScreen({
-    super.key,
-    required this.recipe,
-    required this.appState,
-  });
+  const RecipeDetailScreen({super.key, required this.recipe});
 
   @override
   State<RecipeDetailScreen> createState() => _RecipeDetailScreenState();
 }
 
 class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
-  late bool _isFav;
-
-  @override
-  void initState() {
-    super.initState();
-    _isFav = widget.recipe.isFavorite;
-  }
-
   void _onToggleFavorite() {
-    final newStatus = widget.appState.toggleFavorite(widget.recipe.id);
-    setState(() {
-      _isFav = newStatus;
-    });
-
-    // KONDISI 4: Jika resep berhasil disimpan, tampilkan notifikasi berhasil
-    if (newStatus) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.bookmark_added, color: Colors.white),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text('Resep "${widget.recipe.title}" berhasil disimpan ke Favorit!'),
-              ),
-            ],
-          ),
-          backgroundColor: AppTheme.primaryDark,
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Resep "${widget.recipe.title}" dihapus dari Favorit.'),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 1),
-        ),
-      );
-    }
-  }
-
-  void _onStartCooking() {
-    widget.appState.startCookingRecipe(widget.recipe);
-    // Beralih ke tab Favorit (Index 2) di mana Checklist Aktivitas Memasak berada
-    widget.appState.setNavIndex(2);
+    final recipeRepo = context.read<RecipeRepository>();
+    final isFav = recipeRepo.toggleFavorite(widget.recipe);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Memulai memasak "${widget.recipe.title}"! Checklist dibuka di menu Favorit.'),
-        backgroundColor: AppTheme.warmOrange,
+        content: Text(
+          isFav
+              ? 'Resep "${widget.recipe.title}" disimpan ke Favorit!'
+              : 'Resep "${widget.recipe.title}" dihapus dari Favorit.',
+        ),
+        backgroundColor: isFav ? AppTheme.primaryDark : null,
         behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 2),
       ),
     );
+  }
 
-    // Kembali ke root navigation
-    Navigator.of(context).popUntil((route) => route.isFirst);
+  void _onAddToChecklist() {
+    final taskRepo = context.read<KitchenTaskRepository>();
+    final scanRepo = context.read<ScanRepository>();
+    final missing = widget.recipe.getMissingIngredients(scanRepo.userIngredients);
+    final itemsToAdd = missing.isNotEmpty
+        ? missing
+        : widget.recipe.requiredIngredients;
+
+    for (final item in itemsToAdd) {
+      taskRepo.addTask(
+        'Siapkan $item (${widget.recipe.title})',
+        category: 'Masak: ${widget.recipe.category}',
+      );
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${itemsToAdd.length} bahan ditambahkan ke Checklist Dapur!',
+        ),
+        backgroundColor: AppTheme.primaryDark,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final recipe = widget.recipe;
-    final userIngs = widget.appState.userIngredients;
+    final userIngs = context.read<ScanRepository>().userIngredients;
+    final recipeRepo = context.read<RecipeRepository>();
 
-    return Scaffold(
+    return ListenableBuilder(
+      listenable: recipeRepo,
+      builder: (context, _) {
+        final isFav = recipeRepo.isFavorite(recipe.id);
+        return Scaffold(
       body: CustomScrollView(
         slivers: [
-          // Sliver App Bar dengan ilustrasi & ikon aksi
           SliverAppBar(
             expandedHeight: 220,
             pinned: true,
             backgroundColor: AppTheme.primaryGreen,
+            foregroundColor: Colors.white,
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
                 recipe.title,
@@ -122,8 +109,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             actions: [
               IconButton(
                 icon: Icon(
-                  _isFav ? Icons.bookmark : Icons.bookmark_border,
-                  color: _isFav ? AppTheme.warmOrange : Colors.white,
+                  isFav ? Icons.bookmark : Icons.bookmark_border,
+                  color: isFav ? AppTheme.warmOrange : Colors.white,
                   size: 28,
                 ),
                 tooltip: 'Simpan ke Favorit',
@@ -131,57 +118,79 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
               ),
             ],
           ),
-
-          // Konten Detail Resep
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Badges Ringkasan
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      _buildInfoBadge(Icons.timer_outlined, '${recipe.cookingTimeMinutes} Menit', 'Waktu'),
-                      _buildInfoBadge(Icons.local_fire_department_outlined, '${recipe.calories} kkal', 'Kalori'),
-                      _buildInfoBadge(Icons.speed_outlined, recipe.difficulty, 'Kesulitan'),
-                      _buildInfoBadge(Icons.category_outlined, recipe.category, 'Kategori'),
+                      _buildInfoBadge(
+                        Icons.timer_outlined,
+                        '${recipe.cookingTimeMinutes} Menit',
+                        'Waktu',
+                      ),
+                      _buildInfoBadge(
+                        Icons.local_fire_department_outlined,
+                        '${recipe.calories} kkal',
+                        'Kalori',
+                      ),
+                      _buildInfoBadge(
+                        Icons.speed_outlined,
+                        recipe.difficulty,
+                        'Kesulitan',
+                      ),
+                      _buildInfoBadge(
+                        Icons.category_outlined,
+                        recipe.category,
+                        'Kategori',
+                      ),
                     ],
                   ),
                   const SizedBox(height: 20),
                   const Divider(),
                   const SizedBox(height: 12),
-
-                  // Deskripsi
                   const Text(
                     'Tentang Masakan Ini',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textMain),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textMain,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     recipe.description,
-                    style: const TextStyle(fontSize: 14, color: AppTheme.textMuted, height: 1.5),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppTheme.textMuted,
+                      height: 1.5,
+                    ),
                   ),
                   const SizedBox(height: 24),
-
-                  // Bagian Bahan-Bahan
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
                         'Bahan-Bahan yang Dibutuhkan',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textMain),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textMain,
+                        ),
                       ),
                       Text(
                         '${recipe.requiredIngredients.length} Bahan',
-                        style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppTheme.textMuted,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-
-                  // List Bahan dengan indikator ketersediaan
                   ...recipe.requiredIngredients.map((ingredient) {
                     final hasIt = Recipe.isIngredientAvailable(
                       ingredient,
@@ -189,18 +198,27 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                     );
                     return Container(
                       margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
-                        color: hasIt ? AppTheme.primaryLight.withValues(alpha: 0.4) : const Color(0xFFF8FAFC),
+                        color: hasIt
+                            ? AppTheme.primaryLight.withValues(alpha: 0.4)
+                            : const Color(0xFFF8FAFC),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: hasIt ? AppTheme.primaryGreen.withValues(alpha: 0.3) : const Color(0xFFE2E8F0),
+                          color: hasIt
+                              ? AppTheme.primaryGreen.withValues(alpha: 0.3)
+                              : const Color(0xFFE2E8F0),
                         ),
                       ),
                       child: Row(
                         children: [
                           Icon(
-                            hasIt ? Icons.check_circle : Icons.radio_button_unchecked,
+                            hasIt
+                                ? Icons.check_circle
+                                : Icons.radio_button_unchecked,
                             color: hasIt ? AppTheme.primaryGreen : Colors.grey,
                             size: 20,
                           ),
@@ -210,7 +228,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                               ingredient,
                               style: TextStyle(
                                 fontSize: 14,
-                                fontWeight: hasIt ? FontWeight.w600 : FontWeight.normal,
+                                fontWeight:
+                                    hasIt ? FontWeight.w600 : FontWeight.normal,
                                 color: AppTheme.textMain,
                               ),
                             ),
@@ -219,24 +238,27 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             hasIt ? 'Anda Memiliki Ini' : 'Perlu Disiapkan',
                             style: TextStyle(
                               fontSize: 11,
-                              color: hasIt ? AppTheme.primaryDark : Colors.grey.shade600,
-                              fontWeight: hasIt ? FontWeight.bold : FontWeight.normal,
+                              color: hasIt
+                                  ? AppTheme.primaryDark
+                                  : Colors.grey.shade600,
+                              fontWeight:
+                                  hasIt ? FontWeight.bold : FontWeight.normal,
                             ),
                           ),
                         ],
                       ),
                     );
                   }),
-
                   const SizedBox(height: 24),
-
-                  // Bagian Langkah Memasak
                   const Text(
                     'Langkah Memasak',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textMain),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textMain,
+                    ),
                   ),
                   const SizedBox(height: 12),
-
                   ...recipe.steps.map((step) {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 16),
@@ -289,8 +311,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       ),
                     );
                   }),
-
-                  const SizedBox(height: 90), // Ruang untuk tombol bawah
+                  const SizedBox(height: 90),
                 ],
               ),
             ),
@@ -312,21 +333,23 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         child: Row(
           children: [
             IconButton.filledTonal(
-              icon: Icon(_isFav ? Icons.bookmark : Icons.bookmark_border),
-              color: _isFav ? AppTheme.warmOrange : AppTheme.primaryDark,
+              icon: Icon(isFav ? Icons.bookmark : Icons.bookmark_border),
+              color: isFav ? AppTheme.warmOrange : AppTheme.primaryDark,
               onPressed: _onToggleFavorite,
             ),
             const SizedBox(width: 12),
             Expanded(
               child: ElevatedButton.icon(
-                icon: const Icon(Icons.check_circle_outline),
-                label: const Text('Tandai / Mulai Memasak Resep Ini'),
-                onPressed: _onStartCooking,
+                icon: const Icon(Icons.playlist_add_check),
+                label: const Text('Tambahkan Bahan ke Checklist'),
+                onPressed: _onAddToChecklist,
               ),
             ),
           ],
         ),
       ),
+        );
+      },
     );
   }
 
@@ -337,7 +360,11 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         const SizedBox(height: 6),
         Text(
           value,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.textMain),
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 13,
+            color: AppTheme.textMain,
+          ),
         ),
         Text(
           label,

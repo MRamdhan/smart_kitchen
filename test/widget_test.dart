@@ -1,42 +1,91 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:smart_kitchen/providers/app_state.dart';
+import 'package:smart_kitchen/app.dart';
+import 'package:smart_kitchen/ui/checklist/checklist_screen.dart';
 
 void main() {
-  test('AppState and recipe matching algorithm test', () {
-    final appState = AppState();
+  testWidgets(
+      'SmartKitchenApp menampilkan 4 tab NavigationBar, fitur Foto Bahan, dan checklist memperbarui badge',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const SmartKitchenApp());
+    await tester.pumpAndSettle(const Duration(seconds: 1));
 
-    // Verify initial recipes loaded
-    expect(appState.allRecipes.isNotEmpty, true);
+    final navBar = find.byType(NavigationBar);
+    expect(navBar, findsOneWidget);
+    expect(
+      find.descendant(of: navBar, matching: find.text('Beranda')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: navBar, matching: find.text('Resep')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: navBar, matching: find.text('Checklist')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: navBar, matching: find.text('Tips Dapur')),
+      findsOneWidget,
+    );
 
-    // Add ingredients
-    appState.addIngredient('Telur');
-    appState.addIngredient('Tomat');
-    appState.addIngredient('Bawang Merah');
+    // Fitur scan bahan AI tetap tersedia di Beranda dan FAB
+    expect(find.text('Foto Bahan Makanan'), findsOneWidget);
+    expect(find.text('Foto Bahan'), findsOneWidget);
 
-    expect(appState.userIngredients.length, 3);
+    // Beranda menggabungkan data utama (Menu Pilihan Hari Ini) dan data aksi
+    expect(find.text('Menu Pilihan Hari Ini'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Checklist Dapur Belum Selesai'),
+      200,
+    );
+    expect(find.text('Checklist Dapur Belum Selesai'), findsOneWidget);
 
-    // Get recommendations
-    final recommendations = appState.matchedRecipeRecommendations;
-    expect(recommendations.isNotEmpty, true);
+    // Pindah ke tab Resep dan pastikan SegmentedButton tampil
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Resep')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SegmentedButton<String>), findsOneWidget);
 
-    // The highest matched recipe should be Omelet or Telur Balado
-    final topRecipe = recommendations.first;
-    expect(topRecipe.value > 50.0, true);
-    expect(topRecipe.key.title.contains('Telur') || topRecipe.key.title.contains('Omelet'), true);
-  });
+    // Pindah ke tab Checklist dan centang satu item
+    await tester.tap(
+      find.descendant(of: navBar, matching: find.text('Checklist')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Perlu Disiapkan (5)'), findsOneWidget);
 
-  test('Egg ingredient recommendation matching test', () {
-    final appState = AppState();
-    appState.addIngredient('Telur');
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(ChecklistScreen),
+            matching: find.byType(CheckboxListTile),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
 
-    final matches = appState.matchedRecipeRecommendations;
-    expect(matches.isNotEmpty, true);
+    expect(find.text('Perlu Disiapkan (4)'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Selesai (2)'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ChecklistScreen),
+            matching: find.byType(Scrollable),
+          )
+          .last,
+    );
+    expect(find.text('Selesai (2)'), findsOneWidget);
 
-    // Recipes containing egg must have > 0 match
-    final eggRecipes = matches.where((e) => e.key.requiredIngredients.contains('Telur')).toList();
-    expect(eggRecipes.length >= 3, true);
-    for (final r in eggRecipes) {
-      expect(r.value > 0, true);
-    }
+    // Cek sub-tab Favorit di dalam halaman Checklist
+    await tester.tap(find.text('Favorit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Belum ada resep favorit'), findsOneWidget);
+
+    // Pindah ke tab Tips Dapur (fitur buatan sendiri)
+    await tester.tap(
+      find.descendant(of: navBar, matching: find.text('Tips Dapur')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Cari tips dapur...'), findsOneWidget);
   });
 }

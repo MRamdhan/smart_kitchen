@@ -1,92 +1,71 @@
-# Dapur Pintar `smart_kitchen`
+# Dapur Pintar (`smart_kitchen`)
 
-Aplikasi Flutter bertema **Smart Kitchen** (asisten dapur pintar) yang membantu pengguna mengubah bahan makanan yang ada di kulkas menjadi rekomendasi resep, lengkap dengan panduan langkah memasak.
+Aplikasi Flutter berarsitektur berlapis (**View, ViewModel, Repository, Service**) bertema **Smart Kitchen** untuk membantu pengguna mengelola menu masakan harian, daftar persiapan dapur, dan tips memasak.
 
 ## 1. Nama Aplikasi & Tema
 
 | | |
 |---|---|
 | **Nama aplikasi** | Dapur Pintar (`smart_kitchen`) |
-| **Tema** | Smart Kitchen / Asisten Dapur Berbasis AI |
+| **Tema** | Smart Kitchen / Asisten Dapur Harian |
 
-**Alasan memilih tema ini:** Memasak sehari-hari sering terhambat karena bingung mengolah bahan yang sudah ada di kulkas, sehingga banyak bahan terbuang. Tema *smart kitchen* memungkinkan aplikasi memberi solusi langsung lewat kamera: cukup foto isi kulkas, lalu AI mengenali bahan dan menyusun resep yang relevan. Selain itu, tema ini terasa dekat dengan kehidupan mahasiswa sehari-hari sehingga alur aplikasinya mudah dipahami dan didemonstrasikan.
+**Alasan memilih tema ini:** Aktivitas memasak sehari-hari sering terhambat karena bingung menentukan menu dan lupa menyiapkan bahan atau bumbu yang dibutuhkan. Tema *smart kitchen* membantu pengguna memantau menu pilihan per waktu makan, mencentang persiapan dapur, serta membaca tips memasak praktis dalam satu aplikasi.
 
 ## 2. Pemetaan Model Data
 
-| Jenis data | Model / kelas | Lokasi | Peran dalam aplikasi |
+| Jenis data | Model | Lokasi | Keterangan |
 |---|---|---|---|
-| **Data utama** | `Recipe`, `RecipeStep`, `Ingredient`, `KitchenTip` | `lib/models/recipe.dart`, `lib/models/kitchen_tip.dart` | Model inti yang merepresentasikan objek nyata aplikasi: resep (judul, kategori, bahan, langkah, status masak, favorit) dan artikel tips dapur. Data awalnya dimuat dari `SampleData` (`lib/data/sample_data.dart`). |
-| **Data aksi** | `AppState extends ChangeNotifier` | `lib/providers/app_state.dart` | Menampung seluruh aksi pengguna dan menjadi satu-satunya sumber perubahan state: `setNavIndex`, `addIngredient`, `removeIngredient`, `processRealImage`, `generateAiRecommendations`, `toggleFavorite`, `startCookingRecipe`, `toggleStepCompleted`, `completeActiveCooking`. |
-| | `IngredientDetectionResult`, `AiRecipeResult` | `lib/services/ai_ingredient_service.dart`, `lib/services/ai_recipe_service.dart` | Model hasil eksekusi aksi pemanggilan API Gemini (daftar bahan terdeteksi / daftar resep AI), dipakai `AppState` untuk memperbarui tampilan. |
-| **Data informasi** | Getter turunan & fungsi hitung pada `AppState` dan `Recipe` | `lib/providers/app_state.dart`, `lib/models/recipe.dart` | Data olahan yang siap ditampilkan ke UI: `filteredCatalogRecipes`, `matchedRecipeRecommendations` (beserta skor %), `favoriteRecipes`, `alternativeRecipes`, `hasMatchingRecipes`, `matchPercentage()`, `getMissingIngredients()`, serta status `CookingStatus`. |
+| **Data utama** | `Recipe`, `RecipeStep` | `lib/domain/models/recipe.dart` | Data resep masakan berdasarkan kategori waktu makan (`Sarapan`, `Makan Siang`, `Makan Malam`), seluruh field `final` dan dilengkapi `fromJson()`. |
+| **Data aksi** | `KitchenTask` | `lib/domain/models/kitchen_task.dart` | Daftar persiapan/belanja dapur yang dapat dicentang sebagai selesai, seluruh field `final`, dilengkapi `fromJson()` dan `copyWith()`. |
+| **Data informasi** | `KitchenTip` | `lib/domain/models/kitchen_tip.dart` | Kumpulan artikel tips dapur untuk fitur buatan sendiri, seluruh field `final` dan dilengkapi `fromJson()`. |
 
-Singkatnya: **data utama** = objek resep & tips, **data aksi** = `AppState` + hasil service AI, **data informasi** = data turunan yang dihitung dari keduanya untuk kebutuhan tampilan.
+## 3. Penjelasan Singkat Fitur Buatan Sendiri
 
-## 3. Fitur Buatan Sendiri
+**Tips Dapur (`lib/ui/kitchen_tips/`)** adalah fitur buatan sendiri (tab ke-4) yang menampilkan daftar informasi dan trik dapur dari `KitchenTipRepository`. Pengguna dapat mencari tips melalui kolom pencarian, memfilter berdasarkan kategori (`Penyimpanan`, `Teknik Masak`, `Efisiensi`, `Penyelamat Rasa`, `Bahan Makanan`), dan membuka detail artikel melalui modal bottom sheet.
 
-1. **Tips dapur** — artikel tips dengan filter kategori dan detail berupa bottom sheet.
-2. **Navbar** — Navbar dibawah yang memiliki 4 tombol dan 1 tombol untuk foto.
- 
-## 4. Screenshot Setiap Tab
+Selain itu, aplikasi juga memiliki **fitur nilai tambah Scan Bahan AI (`Foto Bahan`)** pada `lib/ui/scan_flow/` yang memungkinkan pengguna memfoto isi kulkas (atau memilih skenario demo), mendeteksi bahan makanan dengan Google Gemini Vision (`AiIngredientService`), mencocokkan bahan dengan katalog resep, serta menghasilkan rekomendasi resep baru (`AiRecipeService`).
 
-### Tab 1 — Beranda
-Menampilkan sapaan, banner utama *Foto Bahan Makanan*, pintasan modul, rekomendasi resep hari ini, dan tips cepat.
+## 4. Arsitektur & Struktur Folder
 
-![Beranda](screenshots/01_beranda.png)
+- **Service (`lib/data/services/`)**:
+  - `SmartKitchenService` (`smart_kitchen_service.dart`): Mengembalikan minimal 6 data contoh untuk masing-masing jenis data menggunakan `Future.delayed()`.
+  - `AiIngredientService` & `AiRecipeService`: Layanan deteksi bahan dari foto dan rekomendasi resep berbasis Gemini AI.
+- **Repository (`lib/data/repositories/`)**: `RecipeRepository` (`ChangeNotifier`), `KitchenTaskRepository` (`ChangeNotifier`), `KitchenTipRepository`, dan `ScanRepository` (`ChangeNotifier`).
+- **Dependency Injection (`lib/config/dependencies.dart`)**: Mendaftarkan Service dan Repository menggunakan `MultiProvider` dan diambil dengan `context.read()`.
+- **ViewModel & View (`lib/ui/`)**: Setiap halaman memiliki `ViewModel` (`ChangeNotifier`) dengan `isLoading`, `error`, dan `load()`, serta ditampilkan di View menggunakan `ListenableBuilder`.
 
-### Tab 2 — Resep
-Katalog resep dengan kolom pencarian dan filter kategori.
+## 5. Screenshot Setiap Tab
 
-![Resep](screenshots/02_resep.png)
+> Catatan: Silakan perbarui file screenshot di folder `screenshots/` setelah menjalankan aplikasi di emulator/HP.
 
-### Tab 3 — Favorit
-Daftar resep yang disimpan pengguna beserta jumlahnya.
+- Tab 1 — Beranda: `screenshots/01_beranda.png`
+- Tab 2 — Resep: `screenshots/02_resep.png`
+- Tab 3 — Checklist: `screenshots/03_checklist.png`
+- Tab 4 — Tips Dapur: `screenshots/04_tips_dapur.png`
 
-![Favorit](screenshots/03_favorit.png)
+## 6. Screenshot Beranda Sebelum & Sesudah Item Dicentang
 
-### Tab 4 — Tips Dapur
-Kumpulan tips & trik dapur dengan filter kategori dan ringkasan artikel.
+- Sebelum item dicentang: `screenshots/05_checklist_sebelum.png`
+- Sesudah item dicentang: `screenshots/06_checklist_sesudah.png`
 
-![Tips Dapur](screenshots/04_tips_dapur.png)
-
-## 5. Screenshot Beranda Sebelum & Sesudah Item Dicentang
-
-Beranda Dapur Pintar tidak memiliki daftar centang, sehingga item yang bisa dicentang ada pada **Checklist Langkah Memasak** di tab **Favorit → Aktivitas Memasak**. Contoh di bawah menggunakan resep *Omelet Telur Tomat Sayur*; **Langkah 1: Kocok Telur** awalnya belum dicentang, lalu dicentang.
-
-| Sebelum item dicentang | Sesudah item dicentang |
-|---|---|
-| ![Checklist sebelum](screenshots/05_checklist_sebelum.png) | ![Checklist sesudah](screenshots/06_checklist_sesudah.png) |
-
-Perubahan yang terlihat: kotak centang terisi, judul langkah menjadi abu-abu dan tercoret, serta deskripsi langkah ikut memudar — menandakan progres memasak tersimpan di `AppState.toggleStepCompleted()`.
-
-## 6. Hasil `flutter test`
+## 7. Hasil `flutter test`
 
 ```text
 $ flutter test
-
-00:00 +0: loading test/widget_test.dart
-00:00 +0: AppState and recipe matching algorithm test
-00:00 +1: Egg ingredient recommendation matching test
-00:00 +2: All tests passed!
+00:00 +0: loading E:/Dani/Tugas/SEMESTER 5/Pemrograman Perangkat Mobile/Project/smart_kitchen/test/kitchen_tips_view_model_test.dart
+00:00 +0: E:/Dani/Tugas/SEMESTER 5/Pemrograman Perangkat Mobile/Project/smart_kitchen/test/kitchen_tips_view_model_test.dart: KitchenTipsViewModel load() mengambil data tips dan mengelola isLoading serta error
+00:00 +2: E:/Dani/Tugas/SEMESTER 5/Pemrograman Perangkat Mobile/Project/smart_kitchen/test/widget_test.dart: SmartKitchenApp menampilkan 4 tab NavigationBar, fitur Foto Bahan, dan checklist memperbarui badge
+00:06 +3: All tests passed!
 ```
-
-Dua pengujian pada `test/widget_test.dart` memverifikasi:
-1. Data resep awal termuat dan algoritma pencocokan bahan menghasilkan resep dengan skor kecocokan > 50% untuk bahan *Telur, Tomat, Bawang Merah*.
-2. Semua resep berbahan *Telur* memiliki skor kecocokan > 0.
 
 ## Cara Menjalankan
 
 ```bash
 flutter pub get
 
-# dengan API key Gemini (disarankan)
+# dengan API key Gemini untuk fitur Scan Bahan AI
 flutter run --dart-define=GEMINI_API_KEY=API_KEY_ANDA
 
-# atau tanpa key: fitur scan tetap bisa dicoba lewat mode demo skenario
+# atau tanpa API key (fitur scan tetap bisa dicoba lewat mode demo skenario)
 flutter run
 ```
-
-API key juga dapat diisi langsung dari aplikasi melalui ikon ⚙️ **Atur Gemini API Key** pada dialog *Foto Bahan*.
-
-> Screenshot di atas dihasilkan ulang secara otomatis dengan:
-> `flutter test tool/generate_screenshots.dart --update-goldens`

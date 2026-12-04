@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../providers/app_state.dart';
-import '../../theme/app_theme.dart';
+import '../../data/repositories/scan_repository.dart';
+import '../core/app_theme.dart';
 import 'detected_ingredients_screen.dart';
 
 class AiScanningScreen extends StatefulWidget {
-  final AppState appState;
+  final ScanRepository appState;
 
   const AiScanningScreen({super.key, required this.appState});
 

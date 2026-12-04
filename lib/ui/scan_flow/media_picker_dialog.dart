@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../providers/app_state.dart';
-import '../../data/sample_data.dart';
-import '../../theme/app_theme.dart';
+import '../../data/repositories/scan_repository.dart';
+
+import '../core/app_theme.dart';
 import 'ai_scanning_screen.dart';
 
 class MediaPickerDialog extends StatelessWidget {
-  final AppState appState;
+  final ScanRepository appState;
 
   const MediaPickerDialog({super.key, required this.appState});
 
-  static Future<void> show(BuildContext context, AppState appState) {
+  static Future<void> show(BuildContext context, ScanRepository appState) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -346,10 +346,10 @@ class MediaPickerDialog extends StatelessWidget {
                 constraints: const BoxConstraints(maxHeight: 220),
                 child: ListView.separated(
                   shrinkWrap: true,
-                  itemCount: SampleData.sampleScenarios.length,
+                  itemCount: ScanRepository.sampleScenarios.length,
                   separatorBuilder: (context, index) => const SizedBox(height: 6),
                   itemBuilder: (context, index) {
-                    final scenario = SampleData.sampleScenarios[index];
+                    final scenario = ScanRepository.sampleScenarios[index];
                     return ListTile(
                       dense: true,
                       shape: RoundedRectangleBorder(

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../providers/app_state.dart';
-import '../../data/sample_data.dart';
-import '../../theme/app_theme.dart';
+import '../../data/repositories/scan_repository.dart';
+
+import '../core/app_theme.dart';
 import 'ai_scanning_screen.dart';
 import 'recipe_recommendation_screen.dart';
 
 class DetectedIngredientsScreen extends StatefulWidget {
-  final AppState appState;
+  final ScanRepository appState;
 
   const DetectedIngredientsScreen({super.key, required this.appState});
 
@@ -117,7 +117,7 @@ class _DetectedIngredientsScreenState extends State<DetectedIngredientsScreen> {
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
-                      children: SampleData.popularIngredientsMaster.take(12).map((ing) {
+                      children: ScanRepository.popularIngredientsMaster.take(12).map((ing) {
                         final alreadyAdded = widget.appState.userIngredients
                             .any((b) => b.toLowerCase() == ing.toLowerCase());
                         return ActionChip(
