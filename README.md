@@ -36,15 +36,21 @@ Selain itu, aplikasi juga memiliki **fitur nilai tambah Scan Bahan AI (`Foto Bah
 
 ## 5. Screenshot Setiap Tab
 
-- Tab 1 — Beranda: `screenshots/01_beranda.png`
-- Tab 2 — Resep: `screenshots/02_resep.png`
-- Tab 3 — Checklist: `screenshots/03_checklist.png`
-- Tab 4 — Tips Dapur: `screenshots/04_tips_dapur.png`
+- Tab 1 — Beranda: 
+<p align="center"> <img src="screenshots/01_beranda.png" width="50%"> </p>
+- Tab 2 — Resep:
+<p align="center"> <img src="screenshots/02_resep.png" width="50%"> </p>
+- Tab 3 — Checklist:
+<p align="center"> <img src="screenshots/03_checklist.png" width="50%"> </p>
+- Tab 4 — Tips Dapur:
+<p align="center"> <img src="screenshots/04_tips_dapur.png" width="50%"> </p>
 
 ## 6. Screenshot Beranda Sebelum & Sesudah Item Dicentang
 
-- Sebelum item dicentang: `screenshots/05_checklist_sebelum.png`
-- Sesudah item dicentang: `screenshots/06_checklist_sesudah.png`
+- Sebelum item dicentang:
+<p align="center"> <img src="screenshots/05_checklist_sebelum.png" width="50%"> </p>
+- Sesudah item dicentang:
+<p align="center"> <img src="screenshots/06_checklist_sesudah.png" width="50%"> </p>
 
 ## 7. Hasil `flutter test`
 
