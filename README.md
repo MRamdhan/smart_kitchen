@@ -36,8 +36,6 @@ Selain itu, aplikasi juga memiliki **fitur nilai tambah Scan Bahan AI (`Foto Bah
 
 ## 5. Screenshot Setiap Tab
 
-> Catatan: Silakan perbarui file screenshot di folder `screenshots/` setelah menjalankan aplikasi di emulator/HP.
-
 - Tab 1 — Beranda: `screenshots/01_beranda.png`
 - Tab 2 — Resep: `screenshots/02_resep.png`
 - Tab 3 — Checklist: `screenshots/03_checklist.png`
